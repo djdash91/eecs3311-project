@@ -24,6 +24,8 @@
         <playwright.version>1.63.0</playwright.version>
         <jsoup.version>1.23.2</jsoup.version>
         <picocli.version>4.7.7</picocli.version>
+        <otel.version>1.68.0</otel.version>
+        <opentelemetry.version>1.68.0</opentelemetry.version>
         <frontend-plugin.version>1.15.1</frontend-plugin.version>
         <node.version>v22.23.2</node.version>
         <!-- -Dfrontend.skip=true builds without the React app, for example for quick test runs -->
@@ -81,6 +83,18 @@
             <groupId>info.picocli</groupId>
             <artifactId>picocli</artifactId>
             <version>${picocli.version}</version>
+        </dependency>
+
+        <!-- OpenTelemetry SDK and OTLP exporter for KUMA Stage 3 evaluation -->
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-sdk</artifactId>
+            <version>${otel.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry</groupId>
+            <artifactId>opentelemetry-exporter-otlp</artifactId>
+            <version>${otel.version}</version>
         </dependency>
 
         <!-- JUnit 5, AssertJ, Mockito -->

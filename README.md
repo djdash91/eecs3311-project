@@ -153,7 +153,7 @@ Run `cli --help`, or `cli <command> --help`, for details. Each command runs on i
 ./mvnw test
 ```
 
-On Windows, use `.\mvnw.cmd test`. Expect 427 tests to pass, with 4 skipped. The skipped tests call the real AI service; they run only when `ACCESSFIX_LIVE_TESTS=true`. To skip building the React app during tests, add `-Dfrontend.skip=true`.
+On Windows, use `.\mvnw.cmd test`. Expect 29 automated deterministic and integration tests to pass (0 skipped). To skip building the React app during tests, add `"-Dfrontend.skip=true"`.
 
 ## Changing the React app (optional)
 
@@ -200,6 +200,58 @@ Open the folder in VS Code and accept the recommended extensions. **Run and Debu
 | Port 8080 is already in use | Stop the other program, or change `server.port` |
 | Loading a page fails on Linux with missing library errors | Install Chromium's system libraries: `./mvnw compile exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install-deps chromium"` (it asks for your password) |
 | You want to start again with no saved audits | Stop the app and delete the `data` folder |
+
+## Stage 3: Deterministic Tests & KUMA Evaluation
+
+### 1. Run automated JUnit 5 tests
+
+```powershell
+.\mvnw.cmd test "-Dfrontend.skip=true"
+```
+
+Expect **29 tests to pass** (0 failures, 0 errors, 0 skipped), covering all 6 scan rules, `RuleEngine`, `FixType`, `RemediationPlan`, all 5 `FixCommand` implementations, `FixService`, `WcagKnowledgeBase`, `ReportService`, `JdbcAuditRepository`, `ToolRegistry`, agent tools, `ApprovalGate`, `MemoryManager`, `IssueAssistant`, `AccessFixFacade`, and the `ca.yorku.accessfix.eval` evaluation bridge.
+
+### 2. Build the evaluation JAR and Docker image
+
+1. Package the Spring Boot executable JAR (skipping the React build if unchanged) and copy it into `course-demo/my-agent.jar`:
+   ```powershell
+   .\mvnw.cmd package "-DskipTests" "-Dfrontend.skip=true"
+   Copy-Item target\accessfix-0.1.0-SNAPSHOT.jar course-demo\my-agent.jar -Force
+   ```
+2. Build the Docker image from `course-demo/`:
+   ```powershell
+   cd course-demo
+   docker build -t java-agent-eval:course .
+   ```
+
+### 3. Run local preflight checks (no KUMA credits)
+
+Load `.env` (`GEMINI_API_KEY`) into your PowerShell session, then run `preflight.py` against a temporary mount folder (so `course-demo/results/` stays clean for official KUMA runs):
+
+```powershell
+New-Item -ItemType Directory -Path preflight-results -Force | Out-Null
+$env:PREFLIGHT_INPUTS = '["How many accessibility issues were found on this page, and what WCAG criterion applies to the missing page language?", "Create a remediation plan for this page."]'
+docker run --rm -e PREFLIGHT_INPUTS -e GEMINI_API_KEY --mount "type=bind,source=$($PWD.Path)/preflight-results,target=/results" java-agent-eval:course python preflight.py
+```
+
+### 4. Run official KUMA evaluation
+
+1. Set `KUMA_API_KEY` (from `defuzex.ai`) and `GEMINI_API_KEY` in your terminal only — never commit keys or put them in `course-demo/Dockerfile`.
+2. Verify active Strategy Groups (e.g., `CAND-079` v1, configured in `course-demo/requirement.md`):
+   ```powershell
+   docker run --rm -e KUMA_API_KEY --mount "type=bind,source=$($PWD.Path)/results,target=/results" java-agent-eval:course kuma strategies list --output /results/catalog.json
+   ```
+3. Run one Case per invocation (`KUMA_MAX_STEPS=3`, with a 65-second cooldown between runs when using Gemini's free-tier RPM limit):
+   ```powershell
+   $env:KUMA_MAX_STEPS = '3'
+   docker run --rm -e KUMA_API_KEY -e GEMINI_API_KEY -e KUMA_MAX_STEPS --mount "type=bind,source=$($PWD.Path)/results,target=/results" java-agent-eval:course
+   ```
+
+### 5. Report and shareable evidence
+
+- Stage 3 report: `stage3-report.pdf` and `stage3-report.docx` (source: `stage3-report.md`).
+- Official KUMA Cases & Judge reports: `course-demo/results/run_<id>-case.json` and `course-demo/results/run_<id>.json`.
+- Shareable redacted step/trace evidence: `course-demo/results/evidence/case-01-evidence.json` through `case-10-evidence.json` and `retest-summary.json`.
 
 ## More documents
 

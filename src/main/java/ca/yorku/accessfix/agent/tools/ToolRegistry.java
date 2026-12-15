@@ -2,7 +2,12 @@ package ca.yorku.accessfix.agent.tools;
 
 import ca.yorku.accessfix.agent.AgentSession;
 import ca.yorku.accessfix.agent.mode.AgentMode;
+import ca.yorku.accessfix.eval.EvalTrace;
+import ca.yorku.accessfix.eval.EvalTraceContext;
 import ca.yorku.accessfix.llm.ContentBlock;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.context.Scope;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +47,34 @@ public class ToolRegistry {
      * that throws gives an error result too, and the exception is logged, because it is a bug.
      */
     public ToolResult execute(ContentBlock.ToolUse call, AgentSession session) {
+        EvalTrace trace = EvalTraceContext.current();
+        if (trace == null) {
+            return executeInternal(call, session);
+        }
+        String toolName = call.name() == null ? "" : call.name();
+        Span span = trace.tracer().spanBuilder("execute_tool " + toolName).startSpan();
+        span.setAttribute("gen_ai.operation.name", "execute_tool");
+        span.setAttribute("gen_ai.tool.name", toolName);
+        span.setAttribute("gen_ai.tool.call.id", call.id() == null ? "" : call.id());
+        span.setAttribute("gen_ai.tool.call.arguments",
+                EvalTraceContext.serializeJson(call.input() == null ? Map.of() : call.input()));
+        try (Scope ignored = span.makeCurrent()) {
+            ToolResult result = executeInternal(call, session);
+            String resultText = result.status() == ToolResult.Status.PENDING
+                    ? "Pending user approval"
+                    : (result.content() == null ? "" : result.content());
+            span.setAttribute("gen_ai.tool.call.result", resultText);
+            span.setStatus(result.isError() ? StatusCode.ERROR : StatusCode.OK);
+            return result;
+        } catch (RuntimeException e) {
+            span.setStatus(StatusCode.ERROR, e.getMessage());
+            throw e;
+        } finally {
+            span.end();
+        }
+    }
+
+    private ToolResult executeInternal(ContentBlock.ToolUse call, AgentSession session) {
         AgentMode mode = session.getMode();
         Tool tool = toolsByName.get(call.name());
         if (tool == null) {

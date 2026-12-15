@@ -13,6 +13,9 @@ data/
 .kuma/
 kuma/artifacts/
 .venv/
+course-demo/my-agent.jar
+course-demo/java-example/target/
+course-demo/preflight-results/
 
 # Editors and OS
 .DS_Store

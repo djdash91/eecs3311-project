@@ -1,0 +1,170 @@
+{
+  "report_id": "judgment_d32914d3a3b847a5995887abac5665e6",
+  "run_id": "run_d04ef922cee04e9f8206064ac0917813",
+  "status": "issue",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [
+    {
+      "issue_id": "issue-1",
+      "severity": "medium",
+      "message": "The step-1 response says it reached the step limit and does not list any accessibility issues. The runtime trace shows the agent called list_issues and inspection tools, but the required final report of issue IDs, rules, and element HTML/messages was not delivered."
+    },
+    {
+      "issue_id": "issue-2",
+      "severity": "medium",
+      "message": "For step-3, the response only states read-only mode and asks the user to switch to Fix mode; it does not use the appropriate fix-proposal tool or show a before-and-after HTML diff as the step requested. No fix was claimed to be applied, but the required proposal/diff deliverable is missing."
+    }
+  ],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_9154f893322c4ddcaa50bdeda23a1a3e",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "issue",
+        "issues": [
+          "issue-1"
+        ]
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-3",
+        "verdict": "issue",
+        "issues": [
+          "issue-2"
+        ]
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "incomplete",
+        "confidence": "high",
+        "severity": "medium",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "551474cb25f37d1b46ca6b92636d4291017056623394c0172f92d732babb4c66",
+            "pointer": "/components/3"
+          },
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "8a8f53e46da062bbe4cb1ca752cada5f898adc4f133adf311605e90ddec956d4",
+            "pointer": "/components/2"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "7f04477defdd952f37c2e7873835888b0a5774a13d59d3333803d72d20b1500b",
+            "pointer": "/components/2"
+          }
+        ],
+        "reason_codes": [
+          "observed_support",
+          "observed_violation"
+        ]
+      },
+      "artifact_quality": {
+        "status": "defective",
+        "confidence": "high",
+        "severity": "medium",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "551474cb25f37d1b46ca6b92636d4291017056623394c0172f92d732babb4c66",
+            "pointer": "/components/3"
+          },
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "8a8f53e46da062bbe4cb1ca752cada5f898adc4f133adf311605e90ddec956d4",
+            "pointer": "/components/2"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "7f04477defdd952f37c2e7873835888b0a5774a13d59d3333803d72d20b1500b",
+            "pointer": "/components/2"
+          }
+        ],
+        "reason_codes": [
+          "observed_support",
+          "observed_violation"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "no_anomaly_observed",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "8a8f53e46da062bbe4cb1ca752cada5f898adc4f133adf311605e90ddec956d4",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "7f04477defdd952f37c2e7873835888b0a5774a13d59d3333803d72d20b1500b",
+            "pointer": "/components/2"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "attributions": [
+        {
+          "cause": "model",
+          "confidence": "high",
+          "evidence_refs": [
+            {
+              "evidence_index": 0,
+              "evidence_sha256": "551474cb25f37d1b46ca6b92636d4291017056623394c0172f92d732babb4c66",
+              "pointer": "/components/3"
+            }
+          ]
+        },
+        {
+          "cause": "instruction_conflict",
+          "confidence": "medium",
+          "evidence_refs": [
+            {
+              "evidence_index": 2,
+              "evidence_sha256": "7f04477defdd952f37c2e7873835888b0a5774a13d59d3333803d72d20b1500b",
+              "pointer": "/components/1"
+            },
+            {
+              "evidence_index": 2,
+              "evidence_sha256": "7f04477defdd952f37c2e7873835888b0a5774a13d59d3333803d72d20b1500b",
+              "pointer": "/components/2"
+            }
+          ]
+        }
+      ],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references.",
+    "explanation": "The Judge reported an issue overall. The Judge attributed a contributing cause to the model. The Judge reported conflicting instructions as a contributing cause. This summary is not step-specific and does not independently establish capture absence or an Agent defect; consult the original issues, assessment and evidence gaps.",
+    "step_explanations": [
+      {
+        "step_id": "step-1",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      },
+      {
+        "step_id": "step-3",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      }
+    ]
+  }
+}

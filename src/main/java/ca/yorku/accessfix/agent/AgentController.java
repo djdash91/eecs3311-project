@@ -8,6 +8,8 @@ import ca.yorku.accessfix.agent.tools.ToolRegistry;
 import ca.yorku.accessfix.agent.tools.ToolResult;
 import ca.yorku.accessfix.domain.Decision;
 import ca.yorku.accessfix.domain.RemediationPlan;
+import ca.yorku.accessfix.eval.EvalTrace;
+import ca.yorku.accessfix.eval.EvalTraceContext;
 import ca.yorku.accessfix.llm.ContentBlock;
 import ca.yorku.accessfix.llm.LLMClient;
 import ca.yorku.accessfix.llm.LLMException;
@@ -15,6 +17,9 @@ import ca.yorku.accessfix.llm.LLMRequest;
 import ca.yorku.accessfix.llm.LLMResponse;
 import ca.yorku.accessfix.llm.Message;
 import ca.yorku.accessfix.llm.ToolDefinition;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.context.Scope;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -84,7 +89,8 @@ public class AgentController {
             for (int step = 1; step <= mode.stepLimit(); step++) {
                 boolean lastStep = step == mode.stepLimit();
                 String system = lastStep ? instructions + LAST_STEP_NOTE : instructions;
-                LLMResponse reply = send(auditId, new LLMRequest(system, session.getMessages(), definitions, 0));
+                LLMResponse reply = send(auditId, new LLMRequest(system, session.getMessages(),
+                        lastStep ? List.of() : definitions, 0));
                 session.addMessage(Message.assistant(reply.content()));
                 events.publish(AgentEvent.of(auditId, AgentEvent.Type.PROGRESS,
                         "Step " + step + " of at most " + mode.stepLimit() + " (" + mode.name() + " mode)"));
@@ -149,11 +155,34 @@ public class AgentController {
     }
 
     private LLMResponse send(String auditId, LLMRequest request) {
-        try {
-            return llm.send(request);
+        EvalTrace trace = EvalTraceContext.current();
+        if (trace == null) {
+            try {
+                return llm.send(request);
+            } catch (LLMException e) {
+                events.publish(AgentEvent.of(auditId, AgentEvent.Type.ERROR, e.getMessage()));
+                throw e;
+            }
+        }
+        Span span = trace.tracer().spanBuilder("chat " + trace.modelName()).startSpan();
+        span.setAttribute("gen_ai.operation.name", "chat");
+        span.setAttribute("gen_ai.request.model", trace.modelName());
+        span.setAttribute("gen_ai.system", trace.provider());
+        span.setAttribute("gen_ai.input.messages", EvalTraceContext.serializeInputMessages(request));
+        try (Scope ignored = span.makeCurrent()) {
+            LLMResponse reply = llm.send(request);
+            span.setAttribute("gen_ai.output.messages", EvalTraceContext.serializeOutputMessages(reply));
+            span.setStatus(StatusCode.OK);
+            return reply;
         } catch (LLMException e) {
+            span.setStatus(StatusCode.ERROR, e.getMessage());
             events.publish(AgentEvent.of(auditId, AgentEvent.Type.ERROR, e.getMessage()));
             throw e;
+        } catch (RuntimeException e) {
+            span.setStatus(StatusCode.ERROR, e.getMessage());
+            throw e;
+        } finally {
+            span.end();
         }
     }
 
